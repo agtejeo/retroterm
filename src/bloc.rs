@@ -14,6 +14,10 @@
 //! - Está FUERA del cuaderno de pestañas (en un `gtk::Paned`, ver
 //!   `ventana_terminal::crear_ventana`), así que es el mismo para todas las
 //!   pestañas.
+//! - El botón «Enviar a la terminal» pega la selección (o todo, si no hay
+//!   selección) en la pestaña activa, sin Intro final. Lanza la acción de
+//!   ventana `win.enviar-bloc` (ver `ventana_terminal.rs`), que pasa por
+//!   `pegado::pegar` (con su aviso en los prompts de root).
 //! - Ocultarlo no borra nada: el texto vive en un `TextBuffer` GLOBAL que
 //!   dura lo que dura RetroTerm. NUNCA se guarda en disco (puede contener
 //!   contraseñas o configuraciones delicadas).
@@ -76,14 +80,53 @@ pub fn crear() -> gtk::Box {
         .build();
     titulo.add_css_class("titulo-bloc");
 
+    // El botón no sabe nada de pestañas ni terminales: solo lanza la acción
+    // `win.enviar-bloc` de la ventana en la que esté (el prefijo `win.` =
+    // acciones de la ventana). Así el bloc no necesita guardar referencias
+    // a la ventana ni al cuaderno.
+    // `focus_on_click(false)`: al pulsarlo, el foco NO se va al botón (ni
+    // se pierde la selección del texto).
+    let boton_enviar = gtk::Button::builder()
+        .label("Enviar a la terminal")
+        .action_name("win.enviar-bloc")
+        .focus_on_click(false)
+        .tooltip_text("Pega la selección (o todo el bloc) en la pestaña activa, sin Intro final")
+        .margin_top(6)
+        .margin_bottom(6)
+        .margin_start(10)
+        .margin_end(10)
+        .build();
+
     let panel = gtk::Box::new(gtk::Orientation::Vertical, 0);
     panel.add_css_class(CLASE);
     panel.append(&titulo);
     panel.append(&desplazable);
+    panel.append(&boton_enviar);
     // Que no se pueda encoger hasta desaparecer arrastrando el divisor.
     panel.set_width_request(220);
     panel.set_visible(false);
     panel
+}
+
+/// Lo que hay que enviar a la terminal: el texto seleccionado o, si no hay
+/// selección, todo el bloc. Sin los saltos de línea del final (sin «Intro
+/// final»: la orden queda escrita y la lanzas tú). `None` si no hay nada.
+pub fn texto_para_enviar() -> Option<String> {
+    BUFER.with(|bufer| {
+        // `selection_bounds()` da `Option<(inicio, fin)>`: `Some` si hay
+        // algo seleccionado. `unwrap_or_else` calcula la alternativa (todo
+        // el búfer, `bounds()`) SOLO si hace falta: recibe un closure.
+        let (inicio, fin) = bufer.selection_bounds().unwrap_or_else(|| bufer.bounds());
+        // `false`: sin los caracteres ocultos (no usamos ninguno).
+        let texto = bufer.text(&inicio, &fin, false);
+        // `trim_end_matches` quita del final todos los caracteres de la
+        // lista; devuelve un trozo PRESTADO (`&str`) del texto original.
+        let texto = texto.trim_end_matches(['\n', '\r']);
+        // `then(|| …)`: si la condición es cierta, `Some(lo que dé el
+        // closure)`; si no, `None`. `to_string()` hace una copia propia
+        // (`String`) para que pueda salir de aquí.
+        (!texto.trim().is_empty()).then(|| texto.to_string())
+    })
 }
 
 /// Muestra u oculta el panel de la ventana `paned` (el divisor que separa

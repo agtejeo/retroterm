@@ -23,18 +23,21 @@
 //! que pintamos con Cairo (la librería de dibujo 2D que usa GTK):
 //!
 //! 1. Líneas de barrido: franjas oscuras horizontales, como las de un tubo.
+//!    OJO: estas NO van en la capa, las pinta el `Halo` justo encima de la
+//!    terminal (ver `lineas_de_barrido` más abajo y su porqué).
 //! 2. Viñeteado: los bordes se oscurecen poco a poco, como el cristal curvo.
 //! 3. Marco: el bisel del monitor, con esquinas redondeadas y un leve brillo
 //!    del fósforo en el borde del cristal.
 //!
 //! La capa no recibe clics (`set_can_target(false)`): el ratón la atraviesa
 //! y llega a la terminal, así que seleccionar y copiar siguen funcionando.
-//! Solo se vuelve a pintar cuando cambia el tamaño de la ventana, así que
-//! apenas consume.
+//! Solo se vuelve a pintar cuando cambia el tamaño de la ventana (o los
+//! ajustes), así que apenas consume.
 
 use std::f64::consts::PI;
 
 use gtk::cairo;
+use gtk::graphene;
 use vte4::gtk;
 use vte4::prelude::*;
 use vte4::Terminal;
@@ -43,7 +46,8 @@ use crate::ajustes;
 use crate::halo::Halo;
 
 /// Cada cuántos píxeles hay una línea de barrido (de 1 píxel de alto).
-const SEPARACION_LINEAS: f64 = 3.0;
+/// `f32`: los rectángulos de GSK (`graphene::Rect`) usan `f32`, no `f64`.
+const SEPARACION_LINEAS: f32 = 3.0;
 // La oscuridad de las líneas ya no es una constante: es un ajuste
 // (Ajustes → "Intensidad de las líneas"), ver `crt_intensidad`.
 /// Oscuridad máxima de los bordes por el viñeteado.
@@ -115,9 +119,7 @@ pub fn pagina_de(terminal: &Terminal) -> Option<gtk::Widget> {
 /// en cada una: al primer error, se para y lo devuelve.
 fn dibujar(cr: &cairo::Context, ancho: f64, alto: f64) -> Result<(), cairo::Error> {
     let ajustes = ajustes::actuales();
-    if ajustes.crt_lineas {
-        lineas_de_barrido(cr, ancho, alto, ajustes.crt_intensidad)?;
-    }
+    // Las líneas de barrido ya no se pintan aquí: ver `lineas_de_barrido`.
     if ajustes.crt_vineta {
         vineteado(cr, ancho, alto)?;
     }
@@ -130,22 +132,32 @@ fn dibujar(cr: &cairo::Context, ancho: f64, alto: f64) -> Result<(), cairo::Erro
     Ok(())
 }
 
-fn lineas_de_barrido(
-    cr: &cairo::Context,
-    ancho: f64,
-    alto: f64,
-    intensidad: f64,
-) -> Result<(), cairo::Error> {
-    cr.set_source_rgba(0.0, 0.0, 0.0, intensidad);
-    // Primero añadimos TODOS los rectángulos al "trazado" y al final los
-    // rellenamos de una vez: mucho más rápido que rellenar uno a uno.
-    // `let mut y` = variable que vamos a cambiar; `while` repite mientras se cumpla.
-    let mut y = 0.0;
-    while y < alto {
-        cr.rectangle(0.0, y, ancho, 1.0);
-        y += SEPARACION_LINEAS;
+/// Líneas de barrido, dibujadas por la TARJETA GRÁFICA. La llama el `Halo`
+/// (halo.rs) al pintarse, justo después de pintar la terminal.
+///
+/// Por qué no con Cairo, como el resto de la capa: Cairo dibuja en el
+/// PROCESADOR. Con ~1000 rectángulos a ventana completa, en una pantalla
+/// de portátil de alta resolución (p. ej. 3072×1920, escala 1,8, 120 Hz)
+/// cada tecla tardaba muchísimo en verse (arreglado en 0.30.0). En GSK, en cambio, describimos UNA línea y un nodo de
+/// REPETICIÓN (`push_repeat`) le dice a la gráfica: «rellena toda la zona
+/// repitiendo este motivo». Es casi gratis a cualquier resolución.
+///
+/// Como en halo.rs: cada `push_…` abre un nodo, lo que se añade después va
+/// DENTRO, y `pop()` lo cierra.
+pub fn lineas_de_barrido(snapshot: &gtk::Snapshot, ancho: f32, alto: f32, intensidad: f64) {
+    if ancho <= 0.0 || alto <= 0.0 {
+        return; // aún sin tamaño (la ventana se está creando)
     }
-    cr.fill()
+    // `graphene::Rect::new(x, y, ancho, alto)`: un rectángulo de GSK.
+    let zona = graphene::Rect::new(0.0, 0.0, ancho, alto);
+    // El motivo que se repite: una franja de 3 px de alto...
+    let motivo = graphene::Rect::new(0.0, 0.0, ancho, SEPARACION_LINEAS);
+    snapshot.push_repeat(&zona, Some(&motivo));
+    // ...con una línea negra semitransparente de 1 px arriba (el resto
+    // de la franja queda vacío). `as f32`: el color de GDK usa `f32`.
+    let negro = gtk::gdk::RGBA::new(0.0, 0.0, 0.0, intensidad as f32);
+    snapshot.append_color(&negro, &graphene::Rect::new(0.0, 0.0, ancho, 1.0));
+    snapshot.pop();
 }
 
 fn vineteado(cr: &cairo::Context, ancho: f64, alto: f64) -> Result<(), cairo::Error> {

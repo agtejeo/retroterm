@@ -24,6 +24,10 @@
 //! el efecto no toca a VTE ni al texto: teclado, ratón, selección… todo sigue
 //! igual, porque el Halo solo cambia CÓMO se pinta su hijo.
 //!
+//! Encima de todo, el Halo pinta también las líneas de barrido del CRT
+//! (`crt::lineas_de_barrido`), por la misma razón: con nodos de GSK las
+//! dibuja la tarjeta gráfica y no el procesador.
+//!
 //! ─── Cómo se crea un widget propio en gtk-rs ───────────────────────────────
 //! GTK está escrito en C con su propio sistema de objetos (GObject), con
 //! clases y herencia. Rust no tiene herencia, así que gtk-rs lo resuelve con
@@ -101,27 +105,48 @@ mod imp {
             if !ajustes.crt_halo || ajustes.crt_halo_intensidad <= 0.0 {
                 // Sin halo: el hijo tal cual, como haría cualquier contenedor.
                 halo.snapshot_child(&hijo, snapshot);
-                return;
+            } else {
+                pintar_con_halo(&halo, &hijo, snapshot, ajustes.crt_halo_intensidad);
             }
 
-            // Cada `push_…` abre un nodo y su `pop()` lo cierra; lo que se
-            // dibuja entre medias queda DENTRO de ese nodo.
-            //
-            // `push_blend` es especial: recoge DOS imágenes. Hasta el primer
-            // `pop()`, la de abajo; hasta el segundo, la de arriba. Después
-            // las mezcla con el modo indicado.
-            snapshot.push_blend(gsk::BlendMode::Screen);
-            // Imagen de abajo: la terminal nítida.
-            halo.snapshot_child(&hijo, snapshot);
-            snapshot.pop();
-            // Imagen de arriba: la misma terminal, desenfocada y atenuada.
-            snapshot.push_opacity(ajustes.crt_halo_intensidad);
-            snapshot.push_blur(RADIO.into());
-            halo.snapshot_child(&hijo, snapshot);
-            snapshot.pop(); // cierra el desenfoque
-            snapshot.pop(); // cierra la opacidad
-            snapshot.pop(); // cierra la mezcla
+            // Encima de la terminal, las líneas de barrido (crt.rs).
+            // `width()`/`height()` dan `i32`; los rectángulos de GSK, `f32`.
+            if ajustes.crt_lineas {
+                crate::crt::lineas_de_barrido(
+                    snapshot,
+                    halo.width() as f32,
+                    halo.height() as f32,
+                    ajustes.crt_intensidad,
+                );
+            }
         }
+    }
+
+    /// La terminal dos veces: nítida y, mezclada encima, desenfocada.
+    /// `&super::Halo`: el tipo PÚBLICO (el de fuera de `mod imp`).
+    fn pintar_con_halo(
+        halo: &super::Halo,
+        hijo: &gtk::Widget,
+        snapshot: &gtk::Snapshot,
+        intensidad: f64,
+    ) {
+        // Cada `push_…` abre un nodo y su `pop()` lo cierra; lo que se
+        // dibuja entre medias queda DENTRO de ese nodo.
+        //
+        // `push_blend` es especial: recoge DOS imágenes. Hasta el primer
+        // `pop()`, la de abajo; hasta el segundo, la de arriba. Después
+        // las mezcla con el modo indicado.
+        snapshot.push_blend(gsk::BlendMode::Screen);
+        // Imagen de abajo: la terminal nítida.
+        halo.snapshot_child(hijo, snapshot);
+        snapshot.pop();
+        // Imagen de arriba: la misma terminal, desenfocada y atenuada.
+        snapshot.push_opacity(intensidad);
+        snapshot.push_blur(RADIO.into());
+        halo.snapshot_child(hijo, snapshot);
+        snapshot.pop(); // cierra el desenfoque
+        snapshot.pop(); // cierra la opacidad
+        snapshot.pop(); // cierra la mezcla
     }
 }
 

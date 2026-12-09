@@ -382,6 +382,20 @@ fn css(ajustes: &Ajustes) -> String {
                 font-family: \"{fuente}\", monospace;
                 font-size: 20px;
             }}
+            window.terminales .bloc button {{
+                background: {fondo};
+                background-image: none;
+                border: 1px solid {texto};
+                border-radius: 0;
+                box-shadow: none;
+            }}
+            window.terminales .bloc button label {{
+                font-family: \"{fuente}\", monospace;
+                font-size: 20px;
+                color: {texto};
+            }}
+            window.terminales .bloc button:hover {{ background: {texto}; }}
+            window.terminales .bloc button:hover label {{ color: {fondo}; }}
             window.terminales .bloc textview text selection {{
                 background-color: {texto};
                 color: {fondo};

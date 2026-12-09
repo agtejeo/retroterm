@@ -12,6 +12,41 @@ sección aquí arriba del todo.
 Desde la 0.27.0, cada versión se describe en español y en inglés.
 *Since 0.27.0, each release is described in Spanish and English.*
 
+## [0.30.0] - 2026-12-09
+### Añadido
+- **Bloc de notas: botón «Enviar a la terminal»**, debajo del texto. Pega
+  en la pestaña activa el texto seleccionado o, si no hay selección, todo
+  el bloc, **sin Intro final**: la orden queda escrita para revisarla. En
+  un prompt de root con varias líneas sale el aviso de siempre (si está
+  activado en Ajustes).
+### Cambiado
+- `cargo run` (compilación de desarrollo) se registra como
+  `es.personal.RetroTerm.Desarrollo`: es un proceso aparte del RetroTerm
+  instalado. Antes, con el instalado abierto, `cargo run` solo le pedía que
+  abriese otra ventana de conexiones. Los paquetes no cambian.
+### Corregido
+- En pantallas de alta resolución con escala fraccionaria (p. ej.
+  3072×1920 a escala 1,8 y 120 Hz), cada tecla tardaba mucho en verse con
+  las líneas de barrido activadas: se pintaban en el procesador (Cairo).
+  Ahora las dibuja la tarjeta gráfica (un nodo de repetición de GSK).
+
+### Added
+- **Notepad: «Enviar a la terminal» (send to terminal) button**, below the
+  text. It pastes the selected text into the active tab or, if nothing is
+  selected, the whole notepad, **without a final Enter**: the command is
+  left typed so you can review it. In a root prompt with several lines,
+  the usual warning appears (if enabled in Settings).
+### Changed
+- `cargo run` (development build) registers as
+  `es.personal.RetroTerm.Desarrollo`, a process separate from the installed
+  RetroTerm. Before, with the installed one running, `cargo run` only asked
+  it to open another connections window. Packages are unchanged.
+### Fixed
+- On high-resolution screens with fractional scaling (e.g. 3072×1920 at
+  1.8 scale and 120 Hz), each keystroke took a long time to show with scan
+  lines enabled: they were drawn on the CPU (Cairo). Now the graphics card
+  draws them (a GSK repeat node).
+
 ## [0.29.1] - 2026-11-26
 ### Corregido
 - macOS: Launchpad y Spotlight mostraban **dos RetroTerm**. La segunda era la

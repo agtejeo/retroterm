@@ -42,6 +42,9 @@ appear (borrowing, `Option`/`Result`, closures, `Rc`/`RefCell`, async, FFI…).
 - **Notepad**: a free-text side panel (`Ctrl+Shift+B`) shared by all tabs,
   to prepare or edit configurations and commands. It survives hiding it and
   switching tabs; it is **never written to disk** and is gone when you quit.
+  Its **«Enviar a la terminal»** (send to terminal) button pastes the
+  selection (or the whole notepad) into the active tab, without a final
+  Enter.
 
 **Connections**
 - Connection window with **SSH profiles** and **local profiles** (a command
@@ -295,7 +298,9 @@ FFI…).
 - **Bloc de notas**: panel lateral de texto libre (`Ctrl+Mayús+B`), el mismo
   para todas las pestañas, para preparar o retocar configuraciones y órdenes.
   Se conserva al ocultarlo y al cambiar de pestaña; **nunca se guarda en
-  disco** y se pierde al cerrar RetroTerm.
+  disco** y se pierde al cerrar RetroTerm. Su botón **«Enviar a la
+  terminal»** pega la selección (o todo el bloc) en la pestaña activa, sin
+  Intro final.
 
 **Conexiones**
 - Ventana de conexiones con **perfiles SSH** y **perfiles locales** (una orden
@@ -537,7 +542,7 @@ Font License 1.1.
 - [x] "Aplicar cambios a caracteres" (por perfil, marcada por defecto) a la contraseña de KeePass; reglas en boveda::CAMBIOS
 - [x] Bloqueo automático de KeePass por inactividad (15 min por defecto) y al bloquear RetroTerm
 - [x] Bloc de notas: panel de texto libre a la derecha (Ctrl+Mayús+B), compartido por todas las pestañas, solo en memoria
-- [ ] Bloc de notas: botón «Enviar a la terminal»
+- [x] Bloc de notas: botón «Enviar a la terminal»
 - [x] Retoques CRT: deslizador de intensidad de las líneas, marco de monitor con esquinas redondeadas; estilo del selector de tamaño
 - [x] Aviso opcional al pegar varias líneas en una shell de root (pegado.rs)
 - [x] Copiar al seleccionar (al portapapeles normal), con casilla en Ajustes

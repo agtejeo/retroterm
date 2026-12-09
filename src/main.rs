@@ -66,8 +66,33 @@ use vte4::gtk;
 
 const APP_ID: &str = "es.personal.RetroTerm";
 
+/// Identificador con el que la aplicación se registra en D-Bus.
+///
+/// `gtk::Application` es de INSTANCIA ÚNICA: si ya hay un proceso con el
+/// mismo identificador, el nuevo no abre nada, le pide al que ya corre que
+/// se active (y abra su ventana de conexiones) y termina. Así, con el
+/// RetroTerm instalado abierto, `cargo run` abría ventanas del programa
+/// VIEJO en vez de probar el código nuevo.
+///
+/// Por eso las compilaciones de desarrollo (`cargo run`, perfil «dev») usan
+/// otro identificador y son un proceso aparte; la de `--release` (la que
+/// se instala) usa el de siempre.
+///
+/// `cfg!(debug_assertions)` es `true` al compilar en modo depuración y
+/// `false` con `--release`. Es una constante que el compilador conoce, así
+/// que el `if` desaparece y en cada binario queda solo una de las dos.
+const fn identificador_app() -> &'static str {
+    if cfg!(debug_assertions) {
+        "es.personal.RetroTerm.Desarrollo"
+    } else {
+        APP_ID
+    }
+}
+
 fn main() -> glib::ExitCode {
-    let app = gtk::Application::builder().application_id(APP_ID).build();
+    let app = gtk::Application::builder()
+        .application_id(identificador_app())
+        .build();
 
     // "startup" ocurre una vez al arrancar; "activate", cada vez que se
     // abre la aplicación (si ya estaba abierta, abre otra ventana de inicio).

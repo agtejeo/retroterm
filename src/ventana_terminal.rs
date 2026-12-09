@@ -771,6 +771,35 @@ fn crear_ventana(app: &gtk::Application) -> gtk::Notebook {
     }
     ventana.add_action(&accion_bloc);
 
+    // «Enviar a la terminal» del bloc: la selección (o todo) a la pestaña
+    // activa, por `pegado::pegar` (que avisa si es un prompt de root y hay
+    // varias líneas). El botón está en `bloc.rs` y solo lanza esta acción.
+    let accion_enviar = gio::SimpleAction::new("enviar-bloc", None);
+    {
+        let cuaderno = cuaderno.downgrade();
+        accion_enviar.connect_activate(move |_, _| {
+            if bloqueo::esta_bloqueado() {
+                return;
+            }
+            // Tres `let … else` seguidos: si falta cualquiera de las tres
+            // cosas (la ventana se cerró, no hay pestañas, el bloc está
+            // vacío), no se hace nada.
+            let Some(cuaderno) = cuaderno.upgrade() else {
+                return;
+            };
+            let Some(terminal) = terminal_activa(&cuaderno) else {
+                return;
+            };
+            let Some(texto) = bloc::texto_para_enviar() else {
+                return;
+            };
+            pegado::pegar(&terminal, Origen::Texto(texto));
+            // El foco a la terminal, para revisar la orden y darle a Intro.
+            terminal.grab_focus();
+        });
+    }
+    ventana.add_action(&accion_enviar);
+
     // Tamaño de letra: Ctrl + / Ctrl − / Ctrl 0. Las tres acciones hacen lo
     // mismo con un número distinto (+1, −1, 0 = por defecto), así que las
     // creamos en un bucle. `i32` porque puede ser negativo.

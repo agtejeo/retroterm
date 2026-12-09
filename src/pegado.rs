@@ -34,6 +34,12 @@ pub enum Origen {
     Portapapeles,
     /// La selección primaria (botón central del ratón).
     Primaria,
+    /// Un texto que ya tenemos en la mano (el botón «Enviar a la terminal»
+    /// del bloc de notas). Es una variante CON DATOS: además de decir «de
+    /// dónde», lleva dentro el propio texto. En Rust cada variante de un
+    /// `enum` puede llevar datos distintos (o ninguno, como las dos de
+    /// arriba); al hacer `match`, `Origen::Texto(texto)` saca el `String`.
+    Texto(String),
 }
 
 /// Cuántas líneas del texto se muestran en el aviso, como mucho.
@@ -54,6 +60,7 @@ pub fn pegar(terminal: &Terminal, origen: Origen) {
         match origen {
             Origen::Portapapeles => terminal.paste_clipboard(),
             Origen::Primaria => terminal.paste_primary(),
+            Origen::Texto(texto) => terminal.paste_text(&texto),
         }
         return;
     }
@@ -65,6 +72,13 @@ pub fn pegar(terminal: &Terminal, origen: Origen) {
     let portapapeles: gdk::Clipboard = match origen {
         Origen::Portapapeles => terminal.clipboard(),
         Origen::Primaria => terminal.primary_clipboard(),
+        // Ya tenemos el texto: no hay portapapeles que leer ni que esperar.
+        // `match` exige cubrir TODAS las variantes: si mañana añadimos otra
+        // a `Origen`, el compilador nos avisará aquí de que falta.
+        Origen::Texto(texto) => {
+            revisar(terminal, texto);
+            return;
+        }
     };
     let terminal = terminal.clone();
     glib::spawn_future_local(async move {
@@ -73,14 +87,19 @@ pub fn pegar(terminal: &Terminal, origen: Origen) {
         let Ok(Some(texto)) = portapapeles.read_text_future().await else {
             return;
         };
-        let texto = texto.to_string();
-        if texto.contains('\n') || texto.contains('\r') {
-            preguntar(&terminal, texto);
-        } else {
-            // Una sola línea sin Intro: no se ejecuta nada, se pega sin más.
-            terminal.paste_text(&texto);
-        }
+        revisar(&terminal, texto.to_string());
     });
+}
+
+/// Ya con el texto en la mano y en un prompt de root: si lleva saltos de
+/// línea, pregunta; si no, lo pega sin más.
+fn revisar(terminal: &Terminal, texto: String) {
+    if texto.contains('\n') || texto.contains('\r') {
+        preguntar(terminal, texto);
+    } else {
+        // Una sola línea sin Intro: no se ejecuta nada, se pega sin más.
+        terminal.paste_text(&texto);
+    }
 }
 
 /// La ventana de aviso, con la vista previa del texto y los tres botones.
