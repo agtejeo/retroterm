@@ -90,7 +90,7 @@ dile exactamente qué probar.
 
 | Módulo | Qué hace |
 |---|---|
-| `main.rs` | Arranque: app GTK, estilos, ventana de conexiones |
+| `main.rs` | Arranque: app GTK, estilos, ventana de conexiones; APP_ID distinto en depuración (`identificador_app`); método de entrada «simple» en Linux (`metodo_de_entrada_simple`) |
 | `lanzador.rs` | Ventana de conexiones: perfiles, contraseña, KeePass, guion |
 | `ventana_terminal.rs` | Ventana de terminales: pestañas, acciones, atajos, menú |
 | `perfil.rs` | Perfiles (SSH, o locales con `comando_local`) y guion; `~/.config/retroterm/perfiles.toml` |
@@ -98,14 +98,14 @@ dile exactamente qué probar.
 | `preferencias.rs` | Ventana de ajustes |
 | `tema.rs` | Colores de fósforo, aplicar a la terminal, **CSS** |
 | `paleta.rs` | Paleta monocroma de 256 colores |
-| `crt.rs` | Capa CRT sobre cada terminal (líneas, viñeteado, marco); `terminal_de`/`pagina_de` |
-| `halo.rs` | Widget propio: halo del fósforo (terminal desenfocada + mezcla Screen, GSK) |
+| `crt.rs` | Capa CRT (Cairo) sobre cada terminal: viñeteado y marco; `lineas_de_barrido` (GSK, la pinta el Halo); `terminal_de`/`pagina_de` |
+| `halo.rs` | Widget propio: halo del fósforo (terminal desenfocada + mezcla Screen, GSK) y, encima, las líneas de barrido |
 | `llavero.rs` | Secret Service (KWallet) o Llavero de macOS: claves de perfiles y maestra de KeePass |
 | `boveda.rs` | KeePass: solo entradas `root`, solo en memoria; `CAMBIOS`; bloqueo automático (temporizador) |
 | `desbloqueo.rs` | Desbloqueo de KeePass (async, en otro hilo) |
 | `autorespuesta.rs` | "Espera => escribe": lee la línea del cursor y teclea |
-| `bloc.rs` | Bloc de notas: panel de texto a la derecha; `TextBuffer` global, nunca a disco |
-| `pegado.rs` | Aviso al pegar varias líneas en un prompt de root (opcional) |
+| `bloc.rs` | Bloc de notas: panel de texto a la derecha; `TextBuffer` global, nunca a disco; botón «Enviar a la terminal» (acción `win.enviar-bloc`) |
+| `pegado.rs` | Aviso al pegar varias líneas en un prompt de root (opcional); `Origen::{Portapapeles, Primaria, Texto}` |
 | `mantener.rs` | "Mantener sesión abierta" (Intro en prompt vacío contra TMOUT) |
 | `actividad.rs` | Aviso animado en pestañas en segundo plano con novedades |
 | `bloqueo.rs` | Bloqueo: capa con salvapantallas, teclado/ratón, autobloqueo |
@@ -178,6 +178,22 @@ siempre `crt::terminal_de()` y `crt::pagina_de()`, nunca `parent()`/`child()`.
   cambio. Haz copia antes.
 - `mantener.rs` llama a `actividad::silenciar` antes de su Intro, para no
   encender el aviso de actividad.
+- **Rendimiento a alta resolución** (p. ej. 3072×1920, escala 1,8,
+  120 Hz): nada que cambie con cada tecla debe pintarse con Cairo a
+  ventana completa (en el procesador). Las líneas de barrido con Cairo
+  hacían el eco exasperante (arreglado en 0.30.0 con un nodo de
+  repetición de GSK). Lo que va encima de la terminal, con nodos GSK.
+- **`gtk::Application` es de instancia única:** con el mismo APP_ID, un
+  segundo proceso solo pide al primero que abra otra ventana y termina.
+  Por eso `cargo run` usa `es.personal.RetroTerm.Desarrollo` (y así se
+  puede probar con el instalado abierto). Comparten `~/.config/retroterm/`:
+  no cambiar configuración que se quiera conservar desde `cargo run`.
+- **Teclas muertas (´ + a → á):** GTK 4 en Wayland con Plasma 6 y sin
+  método de entrada no las compone (le pasa a cualquier app GTK 4, p. ej.
+  `gtk4-widget-factory`). Desde 0.30.1, en Linux y si no hay
+  `GTK_IM_MODULE`, se fija `gtk-im-module = simple` al arrancar. Si se usa
+  fcitx/ibus, definir `GTK_IM_MODULE` (la variable manda sobre el ajuste).
+  En macOS no se toca (GTK usa el método nativo).
 
 ## Empaquetado (`empaquetado/`)
 

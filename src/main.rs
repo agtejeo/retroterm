@@ -89,6 +89,35 @@ const fn identificador_app() -> &'static str {
     }
 }
 
+/// Teclas muertas (´ + a → á, ¨ + u → ü…): que funcionen.
+///
+/// En GTK 4 bajo Wayland, el método de entrada por defecto («wayland»)
+/// deja que el compositor componga las teclas muertas, y KDE Plasma 6 sin
+/// método de entrada configurado no las compone: salía «a» en vez de «á»
+/// (le pasa a cualquier programa GTK 4, no solo a este). La ñ, la ¿ o la ¡
+/// sí salían porque tienen tecla propia.
+///
+/// El método «simple» de GTK compone las teclas muertas él mismo. Lo
+/// elegimos con el ajuste `gtk-im-module` de GTK, pero SOLO:
+/// - en Linux: en macOS, GTK usa el método nativo del sistema y no hay
+///   que tocarlo;
+/// - si no hay ya una variable `GTK_IM_MODULE` (quien usa fcitx o ibus la
+///   tiene, y GTK le da prioridad a la variable sobre este ajuste).
+///
+/// `cfg!(target_os = "linux")` es `true` al compilar para Linux: el `if`
+/// se resuelve al compilar. `std::env::var_os` devuelve `Option<OsString>`:
+/// `Some` si la variable existe; `is_some()` solo pregunta si hay algo.
+fn metodo_de_entrada_simple() {
+    if !cfg!(target_os = "linux") || std::env::var_os("GTK_IM_MODULE").is_some() {
+        return; // otro sistema, o ya hay uno elegido: se respeta
+    }
+    // `gtk::Settings::default()`: los ajustes de GTK de la pantalla actual
+    // (`Option`: no hay si GTK no tiene pantalla, algo muy raro).
+    if let Some(ajustes_gtk) = gtk::Settings::default() {
+        ajustes_gtk.set_gtk_im_module(Some("simple"));
+    }
+}
+
 fn main() -> glib::ExitCode {
     let app = gtk::Application::builder()
         .application_id(identificador_app())
@@ -97,6 +126,7 @@ fn main() -> glib::ExitCode {
     // "startup" ocurre una vez al arrancar; "activate", cada vez que se
     // abre la aplicación (si ya estaba abierta, abre otra ventana de inicio).
     app.connect_startup(|_| {
+        metodo_de_entrada_simple();
         tema::instalar_estilos();
         // Icono de todas las ventanas: el que instala el RPM en
         // /usr/share/icons/hicolor/scalable/apps/es.personal.RetroTerm.svg

@@ -12,6 +12,28 @@ sección aquí arriba del todo.
 Desde la 0.27.0, cada versión se describe en español y en inglés.
 *Since 0.27.0, each release is described in Spanish and English.*
 
+## [0.30.1] - 2026-12-10
+### Corregido
+- Las teclas muertas no componían: ´ + a daba «a» en vez de «á» (la ñ, la
+  ¿ y la ¡ sí salían, porque tienen tecla propia). Es un fallo de GTK 4
+  bajo Wayland con KDE Plasma 6 sin método de entrada: el método por
+  defecto deja la composición al compositor, que no la hace. Ahora, en
+  Linux y si no hay `GTK_IM_MODULE`, RetroTerm usa el método «simple» de
+  GTK, que compone él mismo (en la terminal y en todos los campos de
+  texto). Quien use fcitx o ibus a través de Wayland sin definir
+  `GTK_IM_MODULE` puede definir `GTK_IM_MODULE=wayland` para seguir
+  usándolo. En macOS no cambia nada.
+
+### Fixed
+- Dead keys did not compose: ´ + a gave «a» instead of «á» (ñ, ¿ and ¡
+  worked, as they have their own keys). It is a GTK 4 issue under Wayland
+  with KDE Plasma 6 and no input method: the default method leaves
+  composing to the compositor, which does not do it. Now, on Linux and if
+  `GTK_IM_MODULE` is not set, RetroTerm uses GTK's «simple» input method,
+  which composes by itself (in the terminal and in every text field).
+  Users of fcitx or ibus through Wayland without `GTK_IM_MODULE` can set
+  `GTK_IM_MODULE=wayland` to keep using it. Nothing changes on macOS.
+
 ## [0.30.0] - 2026-12-09
 ### Añadido
 - **Bloc de notas: botón «Enviar a la terminal»**, debajo del texto. Pega

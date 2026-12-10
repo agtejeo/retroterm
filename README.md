@@ -114,6 +114,13 @@ Intel Macs should work too (nothing in the code depends on the processor),
 but they are **untested**, and Homebrew is phasing out Intel support, so GTK
 and VTE may have to be compiled locally.
 
+**Accents and dead keys (Linux):** GTK 4 under Wayland (e.g. KDE Plasma 6)
+without an input method does not compose dead keys (´ + a → á). So, unless
+`GTK_IM_MODULE` is set, RetroTerm uses GTK's «simple» input method, which
+composes them by itself. If you use fcitx or ibus through Wayland, set
+`GTK_IM_MODULE=wayland` (or your input method's value) and RetroTerm will
+respect it.
+
 ### Install a package
 
 Ready-made packages are built with the scripts below. On the target machine:
@@ -370,6 +377,13 @@ y el desbloqueo usa la contraseña del Mac con el servicio PAM `login` del
 sistema. En los Mac Intel debería funcionar también (nada del código depende
 del procesador), pero está **sin probar**, y Homebrew va retirando el soporte
 de Intel, así que puede tocar compilar GTK y VTE en el propio equipo.
+
+**Tildes y teclas muertas (Linux):** GTK 4 bajo Wayland (p. ej. KDE Plasma 6)
+sin método de entrada no compone las teclas muertas (´ + a → á). Por eso,
+salvo que esté definida `GTK_IM_MODULE`, RetroTerm usa el método de entrada
+«simple» de GTK, que las compone él mismo. Si usas fcitx o ibus a través de
+Wayland, define `GTK_IM_MODULE=wayland` (o el valor de tu método de entrada)
+y RetroTerm lo respetará.
 
 ### Instalar un paquete
 
