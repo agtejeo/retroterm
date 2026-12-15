@@ -12,6 +12,28 @@ sección aquí arriba del todo.
 Desde la 0.27.0, cada versión se describe en español y en inglés.
 *Since 0.27.0, each release is described in Spanish and English.*
 
+## [0.30.4] - 2026-12-15
+### Añadido
+- macOS: copiar con ⌘C y pegar con ⌘V, como en cualquier app del Mac
+  (Ctrl+Mayús+C/V siguen valiendo). En la terminal y en el bloc de notas.
+
+### Added
+- macOS: copy with ⌘C and paste with ⌘V, as in any Mac app (Ctrl+Shift+C/V
+  still work). In the terminal and in the notepad.
+
+## [0.30.3] - 2026-12-15
+### Corregido
+- Sin perfiles guardados, la ventana de conexiones abría siempre en
+  «+ Perfil nuevo» aunque la última conexión hubiera sido la sesión local.
+  Ahora recuerda la sesión local también en ese caso (lo normal en un Mac
+  donde solo se usa la local).
+
+### Fixed
+- With no saved profiles, the connections window always opened on
+  «+ Perfil nuevo» (new profile) even if the last connection was the local
+  session. Now it remembers the local session in that case too (the usual
+  situation on a Mac where only the local session is used).
+
 ## [0.30.2] - 2026-12-15
 ### Corregido
 - macOS: con el teclado español no salía la @ (⌥2), ni `#`, `\`, `|`, `[ ]` o

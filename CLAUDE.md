@@ -229,4 +229,5 @@ siempre `crt::terminal_de()` y `crt::pagina_de()`, nunca `parent()`/`child()`.
 
 - Bloc de notas: botón «Enviar a la terminal» (pegar la selección o todo en
   la pestaña activa, pasando por `pegado::pegar`).
-- macOS: atajos con ⌘ además de Ctrl, y una `.app` autónoma (GTK y VTE dentro).
+- macOS: el resto de atajos con ⌘ (⌘C/⌘V ya están desde 0.30.4: `<Meta>`
+  en `ventana_terminal.rs`), y una `.app` autónoma (GTK y VTE dentro).

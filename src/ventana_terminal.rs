@@ -848,6 +848,25 @@ fn crear_ventana(app: &gtk::Application) -> gtk::Notebook {
             Some(gtk::NamedAction::new(accion)),
         ));
     }
+    // macOS: copiar y pegar con ⌘, como en cualquier app del Mac. Los de
+    // arriba siguen valiendo. GTK 4 en macOS marca ⌘ como `META_MASK`
+    // («<Meta>»); por si alguna versión la diera como «<Super>», van las dos.
+    // `#[cfg(...)]` sobre un bloque `{ }`: solo se compila en macOS. En Linux
+    // no hace falta (y ahí Super suele ser del escritorio).
+    #[cfg(target_os = "macos")]
+    {
+        for (tecla, accion) in [
+            ("<Meta>c", "win.copiar"),
+            ("<Meta>v", "win.pegar"),
+            ("<Super>c", "win.copiar"),
+            ("<Super>v", "win.pegar"),
+        ] {
+            atajos.add_shortcut(gtk::Shortcut::new(
+                gtk::ShortcutTrigger::parse_string(tecla),
+                Some(gtk::NamedAction::new(accion)),
+            ));
+        }
+    }
     ventana.add_controller(atajos);
 
     ventana.present();

@@ -1369,7 +1369,7 @@ dependencies = [
 
 [[package]]
 name = "retroterm"
-version = "0.30.2"
+version = "0.30.4"
 dependencies = [
  "keepass",
  "keyring",

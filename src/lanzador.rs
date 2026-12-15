@@ -1034,23 +1034,23 @@ fn aplicar_seleccion(perfiles: &Perfiles, formulario: &Formulario, selector: &gt
 
 /// Qué posición del desplegable sale elegida al abrir la ventana: la de la
 /// última conexión usada; si ese perfil ya no existe, el primero. Si no hay
-/// perfiles, «+ Perfil nuevo».
+/// perfiles (y la última no fue la sesión local), «+ Perfil nuevo».
 fn posicion_inicial(lista: &[Perfil]) -> u32 {
-    // Sin perfiles, SIEMPRE «+ Perfil nuevo», aunque la última conexión
-    // fuera la local: lo primero que hay que hacer es crear uno.
-    if lista.is_empty() {
-        return posicion_nuevo(0);
-    }
-    let primera = 0;
+    // Lo que sale si no hay nada que recordar: el primer perfil o, si no hay
+    // ninguno, «+ Perfil nuevo». `if` es una expresión: da un valor.
+    let por_defecto = if lista.is_empty() { posicion_nuevo(0) } else { 0 };
     // `match` sobre el enum; en `Perfil(nombre)` sacamos el dato de dentro.
     match ajustes::actuales().ultima_conexion {
+        // La sesión local va justo detrás de los perfiles: con la lista
+        // vacía es la posición 0. Así, quien solo usa la local (p. ej. en
+        // el Mac) la encuentra ya elegida.
         UltimaConexion::Local => lista.len() as u32,
         UltimaConexion::Perfil(nombre) => lista
             .iter()
             .position(|p| p.nombre == nombre)
             .map(|i| i as u32)
-            .unwrap_or(primera),
-        UltimaConexion::Ninguna => primera,
+            .unwrap_or(por_defecto),
+        UltimaConexion::Ninguna => por_defecto,
     }
 }
 
