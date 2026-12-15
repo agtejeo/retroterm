@@ -199,6 +199,16 @@ siempre `crt::terminal_de()` y `crt::pagina_de()`, nunca `parent()`/`child()`.
   `instalar_opcion_escribe` (solo macOS, `ventana_terminal.rs`) intercepta
   ⌥ en captura, traduce la tecla con `Display::translate_key` y la manda
   con `feed_child`. Consecuencia: en macOS, ⌥ no sirve de Meta (⌥b).
+- **Probar cambios en macOS:** la app de Launchpad es
+  `~/Applications/RetroTerm.app`, con su propia copia del binario: `cargo
+  build` NO la actualiza. Tras cambiar código, `./empaquetado/construir-app.sh`
+  y salir **del todo** de RetroTerm (menú RetroTerm → Salir; cerrar ventanas
+  no basta, y con el mismo APP_ID abrirla de nuevo solo pide ventana al
+  proceso viejo). Ya pasó en 0.30.2: la `.app` se empaquetó antes de acabar
+  el arreglo de ⌥ y parecía que no funcionaba. `cargo run` usa otro APP_ID
+  y sí ve el código nuevo. Si Claude lanza RetroTerm desde su propia shell,
+  la sesión local se cierra al instante (entorno aislado): que la lance
+  Alfonso desde Terminal.app.
 
 ## Empaquetado (`empaquetado/`)
 
