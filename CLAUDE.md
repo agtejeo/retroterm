@@ -194,6 +194,11 @@ siempre `crt::terminal_de()` y `crt::pagina_de()`, nunca `parent()`/`child()`.
   `GTK_IM_MODULE`, se fija `gtk-im-module = simple` al arrancar. Si se usa
   fcitx/ibus, definir `GTK_IM_MODULE` (la variable manda sobre el ajuste).
   En macOS no se toca (GTK usa el método nativo).
+- **⌥ en macOS:** GTK 4 la trata como Alt (`ALT_MASK`) y VTE manda ESC
+  delante: con teclado español no salían `@ # \ | [ ] { }`. Desde 0.30.2,
+  `instalar_opcion_escribe` (solo macOS, `ventana_terminal.rs`) intercepta
+  ⌥ en captura, traduce la tecla con `Display::translate_key` y la manda
+  con `feed_child`. Consecuencia: en macOS, ⌥ no sirve de Meta (⌥b).
 
 ## Empaquetado (`empaquetado/`)
 

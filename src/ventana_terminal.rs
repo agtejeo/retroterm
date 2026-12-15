@@ -257,6 +257,7 @@ fn abrir_pestana(
     instalar_menu_contextual(&terminal);
     instalar_copiar_al_seleccionar(&terminal);
     instalar_vigilancia_pegado(&terminal);
+    instalar_opcion_escribe(&terminal);
 
     terminal.grab_focus();
     (terminal, silencio) // sin `;`: este es el valor que devuelve la función
@@ -976,6 +977,66 @@ fn instalar_vigilancia_pegado(terminal: &Terminal) {
     });
     terminal.add_controller(clic);
 }
+
+/// macOS: que ⌥ (Opción) escriba su carácter, como en Terminal.app.
+///
+/// En el teclado español del Mac, la @ es ⌥2, el # es ⌥3, `\` es ⌥º, `|`
+/// es ⌥1, los corchetes y las llaves también van con ⌥... Pero GTK 4 en
+/// macOS trata ⌥ como si fuera Alt (`ALT_MASK`), y VTE, al ver Alt, manda
+/// ESC delante de la tecla (lo que en Linux es «Alt+b = palabra atrás»).
+/// La shell recibe ESC+2 y no sale la @.
+///
+/// Arreglo: en fase de CAPTURA (antes que VTE), si va ⌥ sin Ctrl ni ⌘,
+/// preguntamos a GDK qué carácter da esa tecla con esos modificadores
+/// (`translate_key`, que consulta la distribución del teclado del Mac) y,
+/// si es un carácter imprimible, lo mandamos tal cual con `feed_child`.
+/// Las teclas sin carácter (flechas, F1…) o las muertas (⌥´) siguen su
+/// camino normal.
+///
+/// `#[cfg(target_os = "macos")]` sobre una función: solo existe al compilar
+/// para macOS. La versión de abajo, `not(...)`, no hace nada: así quien la
+/// llama no necesita saber en qué sistema está. En Linux AltGr no es
+/// `ALT_MASK`, y Alt sí debe seguir mandando ESC.
+#[cfg(target_os = "macos")]
+fn instalar_opcion_escribe(terminal: &Terminal) {
+    let teclas = gtk::EventControllerKey::new();
+    teclas.set_propagation_phase(gtk::PropagationPhase::Capture);
+    teclas.connect_key_pressed(|controlador, tecla, codigo, modificadores| {
+        use gdk::ModifierType as M;
+        let opcion = modificadores.contains(M::ALT_MASK);
+        let otros = modificadores.intersects(M::CONTROL_MASK | M::META_MASK | M::SUPER_MASK);
+        if !opcion || otros {
+            return glib::Propagation::Proceed;
+        }
+        let Some(terminal) = controlador.widget().and_downcast::<Terminal>() else {
+            return glib::Propagation::Proceed;
+        };
+        // La tupla que devuelve `translate_key` es (tecla, grupo, nivel,
+        // modificadores consumidos); `map(|t| t.0)` se queda con la tecla.
+        // Si GDK no sabe traducirla, usamos la que trae el evento.
+        let traducida = terminal
+            .display()
+            .translate_key(codigo, modificadores, controlador.group() as i32)
+            .map(|t| t.0)
+            .unwrap_or(tecla);
+        // `to_unicode()`: el carácter de la tecla, si tiene (Option<char>).
+        // `is_control()` descarta Tab, Intro, Supr…
+        match traducida.to_unicode() {
+            Some(caracter) if !caracter.is_control() => {
+                // Un `char` a UTF-8: `encode_utf8` lo escribe en un búfer
+                // de 4 bytes (lo máximo que ocupa) y devuelve el `&str`.
+                let mut bufer = [0u8; 4];
+                terminal.feed_child(caracter.encode_utf8(&mut bufer).as_bytes());
+                glib::Propagation::Stop // VTE ya no la ve: sin ESC delante
+            }
+            _ => glib::Propagation::Proceed,
+        }
+    });
+    terminal.add_controller(teclas);
+}
+
+#[cfg(not(target_os = "macos"))]
+fn instalar_opcion_escribe(_terminal: &Terminal) {}
 
 /// Tras esta pausa sin que cambie la selección, se copia al portapapeles.
 const PAUSA_COPIAR: Duration = Duration::from_millis(300);

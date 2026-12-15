@@ -251,6 +251,9 @@ Good to know:
   each rebuild).
 - Your profiles go to `~/.config/retroterm/` and your passwords to your own
   Keychain, as on Linux.
+- The ⌥ (Option) key types its character, as in Terminal.app: with the
+  Spanish keyboard, ⌥2 gives `@`, ⌥3 `#`, ⌥º `\`, ⌥1 `|`, and so on. So ⌥
+  does not work as Meta (⌥b to go back one word): use Esc and then b instead.
 
 ### Configuration files
 
@@ -518,6 +521,9 @@ Conviene saber:
   (puede volver a preguntar tras recompilar).
 - Tus perfiles van a `~/.config/retroterm/` y tus contraseñas a tu propio
   Llavero, igual que en Linux.
+- La tecla ⌥ (Opción) escribe su carácter, como en Terminal.app: con el
+  teclado español, ⌥2 da `@`, ⌥3 `#`, ⌥º `\`, ⌥1 `|`, etc. Por eso ⌥ no
+  hace de Meta (⌥b para retroceder una palabra): usa Esc y luego b.
 
 ### Ficheros de configuración
 

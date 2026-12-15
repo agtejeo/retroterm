@@ -12,6 +12,19 @@ sección aquí arriba del todo.
 Desde la 0.27.0, cada versión se describe en español y en inglés.
 *Since 0.27.0, each release is described in Spanish and English.*
 
+## [0.30.2] - 2026-12-15
+### Corregido
+- macOS: con el teclado español no salía la @ (⌥2), ni `#`, `\`, `|`, `[ ]` o
+  `{ }`, que también van con ⌥. GTK 4 trata ⌥ como Alt y VTE mandaba ESC
+  delante de la tecla. Ahora ⌥ escribe su carácter, como en Terminal.app.
+  En Linux no cambia nada (Alt sigue mandando ESC).
+
+### Fixed
+- macOS: with the Spanish keyboard, @ (⌥2) could not be typed, nor `#`, `\`,
+  `|`, `[ ]` or `{ }`, which also use ⌥. GTK 4 treats ⌥ as Alt and VTE sent ESC
+  before the key. Now ⌥ types its character, as in Terminal.app. Nothing
+  changes on Linux (Alt still sends ESC).
+
 ## [0.30.1] - 2026-12-10
 ### Corregido
 - Las teclas muertas no componían: ´ + a daba «a» en vez de «á» (la ñ, la
