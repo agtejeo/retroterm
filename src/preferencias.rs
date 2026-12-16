@@ -236,6 +236,12 @@ pub fn mostrar(app: &gtk::Application) {
         app,
         |a, activa| a.aviso_pegar_root = activa,
     );
+    let limpiar_pegado = casilla(
+        "Al pegar, cambiar comillas curvas, espacios duros y guiones largos por los normales",
+        actuales.limpiar_pegado,
+        app,
+        |a, activa| a.limpiar_pegado = activa,
+    );
     let aviso_actividad = casilla(
         "Avisar de actividad en pestañas en segundo plano",
         actuales.aviso_actividad,
@@ -375,6 +381,7 @@ pub fn mostrar(app: &gtk::Application) {
             ("", ayuda_mantener.upcast_ref()),
             ("", aviso_actividad.upcast_ref()),
             ("", aviso_pegar_root.upcast_ref()),
+            ("", limpiar_pegado.upcast_ref()),
         ],
     );
 

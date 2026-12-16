@@ -51,8 +51,10 @@ pub fn activar(terminal: &Terminal, silencio: actividad::Silencio) {
     let ultimo_envio = Rc::new(Cell::new(Instant::now()));
     let sesion_viva = Rc::new(Cell::new(true));
 
-    // "commit" = has escrito algo (teclado o pegar). Lo que enviamos nosotros
-    // con feed_child NO emite commit, así que no cuenta como actividad tuya.
+    // "commit" = se ha enviado texto a la terminal (teclado o pegar). OJO:
+    // `feed_child` TAMBIÉN emite commit (comprobado con VTE 0.84), así que
+    // nuestro propio Intro reinicia `ultima_tecla`. No pasa nada: con
+    // `ultimo_envio` el ritmo es el mismo, un Intro por intervalo.
     {
         let ultima_tecla = ultima_tecla.clone();
         terminal.connect_commit(move |_, _, _| ultima_tecla.set(Instant::now()));

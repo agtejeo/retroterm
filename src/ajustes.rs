@@ -172,6 +172,11 @@ pub struct Ajustes {
     pub copiar_al_seleccionar: bool,
     /// Preguntar antes de pegar varias líneas en un prompt de root (pegado.rs).
     pub aviso_pegar_root: bool,
+    /// Al pegar, cambiar los caracteres «tipográficos» (comillas curvas,
+    /// espacio duro, guiones largos, invisibles…) por sus equivalentes
+    /// ASCII (pegado.rs). Los ajustes.toml antiguos no lo tienen: sale el
+    /// valor de `Default` (`#[serde(default)]`).
+    pub limpiar_pegado: bool,
     /// Sonido de la terminal: la «campana» (carácter BEL) que suena, p. ej.,
     /// al borrar sin nada que borrar. Por defecto, en silencio.
     pub sonido: bool,
@@ -204,6 +209,7 @@ impl Default for Ajustes {
             salvapantallas: Salvapantallas::Osciloscopio,
             copiar_al_seleccionar: true,
             aviso_pegar_root: false,
+            limpiar_pegado: false,
             sonido: false,
             ultima_conexion: UltimaConexion::Ninguna,
         }

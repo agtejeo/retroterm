@@ -305,6 +305,11 @@ FFI…).
   botón central) y **copiar al seleccionar** al portapapeles normal (opcional).
 - Aviso opcional antes de **pegar varias líneas en una shell de root** (cada
   línea se ejecutaría al momento): cancelar, pegar en una sola línea o pegar.
+- **Limpiar al pegar** (opcional, Ajustes → Sesiones): lo copiado de una web
+  o de un editor cambia comillas curvas, espacios duros, guiones largos y
+  `…` por sus equivalentes normales, y pierde los caracteres invisibles. Así
+  no falla una orden con `“-r”`, y en servidores sin locale UTF-8 el cursor
+  no se descoloca al editar la línea pegada.
 - **Bloc de notas**: panel lateral de texto libre (`Ctrl+Mayús+B`), el mismo
   para todas las pestañas, para preparar o retocar configuraciones y órdenes.
   Se conserva al ocultarlo y al cambiar de pestaña; **nunca se guarda en
@@ -582,4 +587,5 @@ Font License 1.1.
 - [x] Renombrar perfiles (botón «Renombrar…» en la ventana de conexiones)
 - [x] macOS (experimental): compila con Homebrew; contraseñas en el Llavero de macOS y desbloqueo con el PAM del sistema (OpenPAM)
 - [x] macOS: `RetroTerm.app` para el propio Mac (`empaquetado/construir-app.sh`)
+- [x] Limpiar al pegar: comillas curvas, espacios duros, guiones largos e invisibles a ASCII (opcional)
 - [ ] macOS: atajos con ⌘ y una `.app` autónoma (con GTK y VTE dentro)

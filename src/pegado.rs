@@ -17,6 +17,13 @@
 //!   [Cancelar]   [Pegar en una sola línea]   [Pegar]
 //!
 //! Con la opción desactivada (lo normal), pegar funciona como siempre.
+//!
+//! Otra opción, «limpiar al pegar» (`limpiar`): lo copiado de una web o de
+//! un procesador de textos trae comillas curvas, espacios duros, guiones
+//! largos o caracteres invisibles. Parecen normales, pero no son ASCII: una
+//! orden con `“-r”` falla, y en un servidor sin locale UTF-8 la shell cuenta
+//! cada BYTE como una letra y el cursor se descoloca al editar la línea.
+//! Con la opción activada se cambian por sus equivalentes ASCII.
 
 use std::rc::Rc;
 
@@ -49,13 +56,20 @@ const ANCHO_VISTA: usize = 70;
 
 /// ¿Hay que vigilar un pegado en esta terminal ahora mismo? Solo si la
 /// opción está activada y el cursor está en un prompt de root vacío.
-pub fn hay_que_vigilar(terminal: &Terminal) -> bool {
+fn hay_que_vigilar(terminal: &Terminal) -> bool {
     ajustes::actuales().aviso_pegar_root && autorespuesta::en_prompt_root(terminal)
 }
 
-/// Pega en la terminal desde `origen`, preguntando antes si hace falta.
+/// ¿Tenemos que pasar nosotros el texto antes de pegarlo (para avisar o
+/// para limpiarlo)? Si no, se deja pegar a VTE directamente.
+pub fn hay_que_intervenir(terminal: &Terminal) -> bool {
+    ajustes::actuales().limpiar_pegado || hay_que_vigilar(terminal)
+}
+
+/// Pega en la terminal desde `origen`, limpiando el texto y preguntando
+/// antes si hace falta.
 pub fn pegar(terminal: &Terminal, origen: Origen) {
-    if !hay_que_vigilar(terminal) {
+    if !hay_que_intervenir(terminal) {
         // Lo de siempre: que VTE pegue directamente.
         match origen {
             Origen::Portapapeles => terminal.paste_clipboard(),
@@ -91,13 +105,21 @@ pub fn pegar(terminal: &Terminal, origen: Origen) {
     });
 }
 
-/// Ya con el texto en la mano y en un prompt de root: si lleva saltos de
-/// línea, pregunta; si no, lo pega sin más.
+/// Ya con el texto en la mano: lo limpia (si toca) y, en un prompt de root
+/// con el aviso activado, pregunta si lleva saltos de línea. Si no, lo pega.
 fn revisar(terminal: &Terminal, texto: String) {
-    if texto.contains('\n') || texto.contains('\r') {
+    // «Shadowing»: un `let texto` nuevo tapa al anterior. Es lo normal en
+    // Rust para «el mismo dato, ya transformado».
+    let texto = if ajustes::actuales().limpiar_pegado {
+        limpiar(&texto)
+    } else {
+        texto
+    };
+    let multilinea = texto.contains('\n') || texto.contains('\r');
+    if multilinea && hay_que_vigilar(terminal) {
         preguntar(terminal, texto);
     } else {
-        // Una sola línea sin Intro: no se ejecuta nada, se pega sin más.
+        // Sin aviso que dar (una sola línea, o no estamos en root): se pega.
         terminal.paste_text(&texto);
     }
 }
@@ -235,4 +257,67 @@ fn preguntar(terminal: &Terminal, texto: String) {
     ventana.set_default_widget(Some(&boton_cancelar));
     ventana.present();
     GtkWindowExt::set_focus(&ventana, Some(&boton_cancelar));
+}
+
+/// Cambia los caracteres «tipográficos» por sus equivalentes ASCII y quita
+/// los invisibles. Las letras con tilde, la ñ, etc. se quedan como están:
+/// son texto de verdad, no «adornos».
+///
+/// `&str` de entrada (solo lo lee) y `String` de salida (uno nuevo).
+pub fn limpiar(texto: &str) -> String {
+    // `String::with_capacity`: reserva sitio de antemano (el resultado
+    // ocupará como mucho un poco más que el original).
+    let mut limpio = String::with_capacity(texto.len());
+    for caracter in texto.chars() {
+        // `match` con varios valores separados por `|` y con RANGOS
+        // (`'\u{2000}'..='\u{200A}'`, ambos extremos incluidos).
+        match caracter {
+            // Espacios «raros»: duro (NBSP), de cifra, fino, estrecho…
+            '\u{00A0}' | '\u{2000}'..='\u{200A}' | '\u{202F}' | '\u{205F}' | '\u{3000}' => {
+                limpio.push(' ')
+            }
+            // Invisibles: guion blando, espacio de anchura cero, unión y no
+            // unión de anchura cero, «word joiner» y la marca de orden de
+            // bytes (BOM). Se quitan: `continue` pasa al siguiente carácter.
+            '\u{00AD}' | '\u{200B}'..='\u{200D}' | '\u{2060}' | '\u{FEFF}' => continue,
+            // Comillas dobles curvas, bajas, y el «doble prima» (″).
+            '\u{201C}' | '\u{201D}' | '\u{201E}' | '\u{201F}' | '\u{2033}' => limpio.push('"'),
+            // Comillas simples curvas, bajas, y el «prima» (′).
+            '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}' | '\u{2032}' => limpio.push('\''),
+            // Guiones: los de Unicode (‐ ‑ ‒ – — ―) y el signo menos (−).
+            '\u{2010}'..='\u{2015}' | '\u{2212}' => limpio.push('-'),
+            // Puntos suspensivos en un solo carácter (…).
+            '\u{2026}' => limpio.push_str("..."),
+            // Todo lo demás, tal cual.
+            otro => limpio.push(otro),
+        }
+    }
+    limpio
+}
+
+// PRUEBAS: `cargo test pegado`. `#[cfg(test)]` = este módulo solo se compila
+// al ejecutar las pruebas, no va en el programa.
+#[cfg(test)]
+mod pruebas {
+    // `super::*`: todo lo del módulo de arriba (aquí, `limpiar`).
+    use super::*;
+
+    #[test]
+    fn cambia_lo_tipografico() {
+        assert_eq!(
+            limpiar("grep \u{201C}-r\u{201D} \u{2018}a\u{2019}\u{00A0}x \u{2013}v \u{2014} y\u{2026}"),
+            "grep \"-r\" 'a' x -v - y..."
+        );
+    }
+
+    #[test]
+    fn quita_los_invisibles() {
+        assert_eq!(limpiar("l\u{00AD}s\u{200B} -l\u{FEFF}"), "ls -l");
+    }
+
+    #[test]
+    fn respeta_tildes_y_saltos() {
+        let texto = "echo «año» é ñ\n\tcd /tmp\r\n";
+        assert_eq!(limpiar(texto), texto);
+    }
 }

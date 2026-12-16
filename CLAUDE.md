@@ -105,7 +105,7 @@ dile exactamente qué probar.
 | `desbloqueo.rs` | Desbloqueo de KeePass (async, en otro hilo) |
 | `autorespuesta.rs` | "Espera => escribe": lee la línea del cursor y teclea |
 | `bloc.rs` | Bloc de notas: panel de texto a la derecha; `TextBuffer` global, nunca a disco; botón «Enviar a la terminal» (acción `win.enviar-bloc`) |
-| `pegado.rs` | Aviso al pegar varias líneas en un prompt de root (opcional); `Origen::{Portapapeles, Primaria, Texto}` |
+| `pegado.rs` | Aviso al pegar varias líneas en un prompt de root y «limpiar al pegar» (`limpiar`: tipográficos a ASCII), ambos opcionales; `Origen::{Portapapeles, Primaria, Texto}`; `cargo test pegado` |
 | `mantener.rs` | "Mantener sesión abierta" (Intro en prompt vacío contra TMOUT) |
 | `actividad.rs` | Aviso animado en pestañas en segundo plano con novedades |
 | `bloqueo.rs` | Bloqueo: capa con salvapantallas, teclado/ratón, autobloqueo |
@@ -176,6 +176,9 @@ siempre `crt::terminal_de()` y `crt::pagina_de()`, nunca `parent()`/`child()`.
 - **Editar `perfiles.toml` o `ajustes.toml` a mano:** solo con RetroTerm
   cerrado; si no, al guardar reescribe su copia en memoria y se pierde el
   cambio. Haz copia antes.
+- **`feed_child` SÍ emite `commit`** (comprobado con VTE 0.84): lo que
+  RetroTerm teclea por su cuenta (guion, ⌥ en macOS, Intro de «mantener»)
+  cuenta como texto enviado para quien escuche `commit`.
 - `mantener.rs` llama a `actividad::silenciar` antes de su Intro, para no
   encender el aviso de actividad.
 - **Rendimiento a alta resolución** (p. ej. 3072×1920, escala 1,8,

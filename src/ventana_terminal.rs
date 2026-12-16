@@ -956,8 +956,9 @@ fn terminal_activa(cuaderno: &gtk::Notebook) -> Option<Terminal> {
 /// Aviso al pegar en root: intercepta las formas de pegar que VTE gestiona
 /// por su cuenta (Mayús+Insert y el botón central), además de Ctrl+Mayús+V.
 ///
-/// Solo intervienen si hay que vigilar (opción activada y prompt de root);
-/// si no, dejan pasar el evento y todo funciona como siempre.
+/// También sirven para «limpiar al pegar» (pegado.rs): solo intervienen si
+/// hay algo que hacer (aviso en un prompt de root, o limpieza activada); si
+/// no, dejan pasar el evento y todo funciona como siempre.
 fn instalar_vigilancia_pegado(terminal: &Terminal) {
     // Teclado en fase de CAPTURA: lo vemos antes que la propia terminal.
     let teclas = gtk::EventControllerKey::new();
@@ -972,7 +973,7 @@ fn instalar_vigilancia_pegado(terminal: &Terminal) {
         // Con Mayús pulsada, la tecla llega como `V` mayúscula.
         let es_pegar = (control && mayus && (tecla == gdk::Key::V || tecla == gdk::Key::v))
             || (mayus && !control && (tecla == gdk::Key::Insert || tecla == gdk::Key::KP_Insert));
-        if es_pegar && pegado::hay_que_vigilar(&terminal) {
+        if es_pegar && pegado::hay_que_intervenir(&terminal) {
             pegado::pegar(&terminal, Origen::Portapapeles);
             return glib::Propagation::Stop; // nadie más lo pega
         }
@@ -988,7 +989,7 @@ fn instalar_vigilancia_pegado(terminal: &Terminal) {
         let Some(terminal) = gesto.widget().and_downcast::<Terminal>() else {
             return;
         };
-        if pegado::hay_que_vigilar(&terminal) {
+        if pegado::hay_que_intervenir(&terminal) {
             // "Reclamar" el gesto: el clic es nuestro y VTE no lo recibe.
             gesto.set_state(gtk::EventSequenceState::Claimed);
             pegado::pegar(&terminal, Origen::Primaria);
@@ -1046,6 +1047,16 @@ fn instalar_opcion_escribe(terminal: &Terminal) {
                 // de 4 bytes (lo máximo que ocupa) y devuelve el `&str`.
                 let mut bufer = [0u8; 4];
                 terminal.feed_child(caracter.encode_utf8(&mut bufer).as_bytes());
+                // VTE no ha visto la tecla, así que hacemos a mano lo que
+                // haría ella: si estabas leyendo el historial, bajar al
+                // final. `vadjustment()` es la «barra» vertical de la
+                // terminal (Option: puede no tener); su valor máximo útil
+                // es `upper - page_size` (lo de abajo del todo).
+                if terminal.is_scroll_on_keystroke() {
+                    if let Some(barra) = terminal.vadjustment() {
+                        barra.set_value(barra.upper() - barra.page_size());
+                    }
+                }
                 glib::Propagation::Stop // VTE ya no la ve: sin ESC delante
             }
             _ => glib::Propagation::Proceed,

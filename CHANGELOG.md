@@ -12,6 +12,41 @@ sección aquí arriba del todo.
 Desde la 0.27.0, cada versión se describe en español y en inglés.
 *Since 0.27.0, each release is described in Spanish and English.*
 
+## [0.31.0] - 2026-12-16
+### Añadido
+- **Limpiar al pegar** (opcional, Ajustes → Sesiones; desactivado por
+  defecto): al pegar, las comillas curvas (“ ” ‘ ’), los espacios duros y
+  demás espacios raros, los guiones largos (– —), el signo menos (−) y `…`
+  se cambian por sus equivalentes ASCII, y se quitan los caracteres
+  invisibles (guion blando, espacio de anchura cero, BOM). Las tildes y la ñ
+  no se tocan. Vale para todas las formas de pegar y para «Enviar a la
+  terminal» del bloc. Evita órdenes que fallan por unas comillas «bonitas»
+  y el cursor descolocado al editar texto pegado en servidores sin locale
+  UTF-8 (la shell cuenta cada byte como una letra).
+
+### Corregido
+- macOS: al escribir con ⌥ (p. ej. la @) mientras se lee el historial, la
+  terminal no bajaba al final, como sí hace con las demás teclas.
+- Comentario erróneo en `mantener.rs`: `feed_child` también emite `commit`
+  (sin efecto en el funcionamiento).
+
+### Added
+- **Clean up on paste** (optional, Settings → Sessions; off by default):
+  when pasting, curly quotes (“ ” ‘ ’), non-breaking and other odd spaces,
+  long dashes (– —), the minus sign (−) and `…` are replaced by their ASCII
+  equivalents, and invisible characters (soft hyphen, zero-width space,
+  BOM) are removed. Accented letters and ñ are left alone. Applies to every
+  way of pasting and to the notepad's «Enviar a la terminal». Avoids
+  commands that fail because of «pretty» quotes, and a misplaced cursor
+  when editing pasted text on servers without a UTF-8 locale (the shell
+  counts each byte as a letter).
+
+### Fixed
+- macOS: typing with ⌥ (e.g. @) while reading the scrollback did not jump
+  to the bottom, as the other keys do.
+- Wrong comment in `mantener.rs`: `feed_child` does emit `commit` too (no
+  effect on behaviour).
+
 ## [0.30.4] - 2026-12-15
 ### Añadido
 - macOS: copiar con ⌘C y pegar con ⌘V, como en cualquier app del Mac
