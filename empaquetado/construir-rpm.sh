@@ -63,7 +63,12 @@ imagen() {
 instalar_dependencias() {
     case "$1" in
         opensuse)
-            echo "zypper -n refresh && zypper -n install --no-recommends \
+            # Tumbleweed se actualiza «entera» (`dup`) antes de instalar: la
+            # imagen puede ser de hace meses y, si solo se instalan paquetes
+            # nuevos encima, se mezclan versiones (ya pasó en 0.31.0: el rpm
+            # viejo con la Lua nueva hacía caer a rpmbuild).
+            echo "zypper -n refresh && zypper -n dup --no-recommends && \
+                  zypper -n install --no-recommends \
                   gcc pkgconf curl rpm-build tar gzip pam-devel \
                   'pkgconfig(gtk4)' 'pkgconfig(vte-2.91-gtk4)' 'pkgconfig(dbus-1)'" ;;
         fedora)
