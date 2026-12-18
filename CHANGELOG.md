@@ -12,6 +12,36 @@ sección aquí arriba del todo.
 Desde la 0.27.0, cada versión se describe en español y en inglés.
 *Since 0.27.0, each release is described in Spanish and English.*
 
+## [0.32.0] - 2026-12-17
+### Añadido
+- macOS: **`RetroTerm.app` autónoma**. `empaquetado/construir-app.sh` mete
+  dentro de la app GTK 4, VTE y todas sus bibliotecas (copiadas de Homebrew
+  y reenlazadas con `install_name_tool`), los iconos de Adwaita, los
+  esquemas de GSettings, el cargador de SVG y la fuente VT323. Para
+  construirla sigue haciendo falta Homebrew; para usarla en otro Mac, no.
+  Funciona en la versión de macOS para la que Homebrew compiló sus
+  bibliotecas o en una posterior (el script la calcula y la pone en
+  `Info.plist`).
+
+### Cambiado
+- La app pesa unos 100 MB y se firma ad hoc biblioteca a biblioteca. En
+  otro Mac, Gatekeeper avisa la primera vez (el README explica cómo
+  abrirla).
+
+### Added
+- macOS: **self-contained `RetroTerm.app`**. `empaquetado/construir-app.sh`
+  bundles GTK 4, VTE and all their libraries (copied from Homebrew and
+  relinked with `install_name_tool`), the Adwaita icons, the GSettings
+  schemas, the SVG loader and the VT323 font. Building it still needs
+  Homebrew; using it on another Mac does not. It runs on the macOS version
+  Homebrew built its libraries for, or later (the script works it out and
+  writes it to `Info.plist`).
+
+### Changed
+- The app is about 100 MB and is signed ad hoc library by library. On
+  another Mac, Gatekeeper warns the first time (the README explains how to
+  open it).
+
 ## [0.31.0] - 2026-12-16
 ### Añadido
 - **Limpiar al pegar** (opcional, Ajustes → Sesiones; desactivado por

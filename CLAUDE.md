@@ -225,9 +225,17 @@ siempre `crt::terminal_de()` y `crt::pagina_de()`, nunca `parent()`/`child()`.
 - Al añadir dependencias de compilación, actualiza los dos scripts y el README.
 - `construir-app.sh` (macOS): `RetroTerm.app` en `~/Applications`. El
   ejecutable de la app es `MacOS/lanzador` (zsh, carga la shell de inicio de
-  sesión y hace `exec` de `MacOS/retroterm`). **No llamar «RetroTerm» al
+  sesión y hace `exec` de `MacOS/arranque`, que hace `exec` de `MacOS/retroterm`). **No llamar «RetroTerm» al
   lanzador**: el disco de macOS no distingue mayúsculas y pisaría al binario.
-  Usa GTK/VTE de Homebrew (no es autónoma).
+  Desde 0.32.0 es **autónoma**: copia las .dylib de Homebrew a
+  `Contents/Frameworks` (recorrido con `otool -L`, reenlace con
+  `install_name_tool` a `@executable_path/../Frameworks`), y el script
+  `MacOS/arranque` (lo llama el lanzador tras la shell de inicio) fija
+  `XDG_DATA_DIRS`, `GSETTINGS_SCHEMA_DIR`, `GIO_MODULE_DIR` y
+  `GDK_PIXBUF_MODULE_FILE` dentro de la app. Comprobar con `lsof -p` que
+  no abre nada de `/opt/homebrew` (`DYLD_*` no sirve: macOS lo borra al
+  pasar por `/bin/zsh`). Falta: las traducciones `.mo` de GTK/GLib siguen
+  saliendo de la ruta fija de Homebrew.
 
 ## Entorno de Alfonso (contexto útil)
 
@@ -240,7 +248,8 @@ siempre `crt::terminal_de()` y `crt::pagina_de()`, nunca `parent()`/`child()`.
 
 ## Pendiente
 
-- Bloc de notas: botón «Enviar a la terminal» (pegar la selección o todo en
-  la pestaña activa, pasando por `pegado::pegar`).
 - macOS: el resto de atajos con ⌘ (⌘C/⌘V ya están desde 0.30.4: `<Meta>`
-  en `ventana_terminal.rs`), y una `.app` autónoma (GTK y VTE dentro).
+  en `ventana_terminal.rs`).
+- macOS: traducciones de GTK/GLib dentro de la `.app` (hoy usa las de
+  Homebrew si existen; si no, inglés). Necesita `bindtextdomain` al
+  arrancar.

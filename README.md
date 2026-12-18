@@ -238,14 +238,21 @@ To **update** it: `git pull` and run `./empaquetado/construir-app.sh` again.
 
 What the script does: `cargo build --release`; builds the app bundle (with
 the icon made from the project's SVG via `rsvg-convert` and `iconutil`);
-signs it ad hoc; installs it; and installs the VT323 font in
-`~/Library/Fonts` if it is missing. The app starts RetroTerm through your
+copies GTK 4, VTE and their libraries from Homebrew into it, pointing each
+one at its copy inside the app (`install_name_tool`); signs it ad hoc;
+installs it; and installs the VT323 font in `~/Library/Fonts` if it is
+missing (for `cargo run`: the app carries its own copy). The app starts RetroTerm through your
 login shell, so local tabs get the same `PATH` as a normal terminal.
 
 Good to know:
-- The app uses GTK 4 and VTE **from Homebrew**; it does not carry them
-  inside. Each Mac builds its own app: copying it to a Mac without those
-  packages will not work.
+- Since 0.32.0 the app is **self-contained**: it carries GTK 4, VTE and
+  their libraries inside (about 100 MB). You can copy it to another Mac
+  without Homebrew, as long as it runs the same macOS version as the one
+  that built it, or a later one. As it is not signed by Apple, the first
+  time Gatekeeper refuses to open it: System Settings → Privacy & Security
+  → «Open Anyway» (or `xattr -dr com.apple.quarantine RetroTerm.app`).
+- GTK's own texts (context menus, file dialog) come out in English on a Mac
+  without Homebrew: their translations are not inside the app yet.
 - The first time it reads a saved password, macOS asks whether `retroterm`
   may use the Keychain item: choose «Always Allow» (it may ask again after
   each rebuild).
@@ -514,13 +521,23 @@ Para **actualizarla**: `git pull` y vuelve a ejecutar
 
 Qué hace el script: `cargo build --release`; monta la app (con el icono hecho
 a partir del SVG del proyecto con `rsvg-convert` e `iconutil`); la firma ad
-hoc; la instala; e instala la fuente VT323 en `~/Library/Fonts` si falta. La
+copia dentro GTK 4, VTE y sus bibliotecas de Homebrew, apuntando cada una
+a su copia dentro de la app (`install_name_tool`); la firma ad hoc; la
+instala; e instala la fuente VT323 en `~/Library/Fonts` si falta (para
+`cargo run`: la app lleva su propia copia). La
 app arranca RetroTerm a través de tu shell de inicio de sesión, así que las
 pestañas locales tienen el mismo `PATH` que una terminal normal.
 
 Conviene saber:
-- La app usa GTK 4 y VTE **de Homebrew**; no los lleva dentro. Cada Mac
-  construye su propia app: copiarla a un Mac sin esos paquetes no funciona.
+- Desde la 0.32.0 la app es **autónoma**: lleva dentro GTK 4, VTE y sus
+  bibliotecas (unos 100 MB). Se puede copiar a otro Mac sin Homebrew,
+  siempre que tenga la misma versión de macOS que el que la construyó, o
+  una posterior. Como no la firma Apple, la primera vez Gatekeeper no deja
+  abrirla: Ajustes del Sistema → Privacidad y seguridad → «Abrir igualmente»
+  (o `xattr -dr com.apple.quarantine RetroTerm.app`).
+- Los textos propios de GTK (menús contextuales, diálogo de abrir fichero)
+  salen en inglés en un Mac sin Homebrew: sus traducciones aún no van
+  dentro de la app.
 - La primera vez que lea una contraseña guardada, macOS preguntará si
   `retroterm` puede usar ese elemento del Llavero: elige «Permitir siempre»
   (puede volver a preguntar tras recompilar).
@@ -588,4 +605,6 @@ Font License 1.1.
 - [x] macOS (experimental): compila con Homebrew; contraseñas en el Llavero de macOS y desbloqueo con el PAM del sistema (OpenPAM)
 - [x] macOS: `RetroTerm.app` para el propio Mac (`empaquetado/construir-app.sh`)
 - [x] Limpiar al pegar: comillas curvas, espacios duros, guiones largos e invisibles a ASCII (opcional)
-- [ ] macOS: atajos con ⌘ y una `.app` autónoma (con GTK y VTE dentro)
+- [x] macOS: `.app` autónoma (con GTK y VTE dentro; se puede copiar a otro Mac)
+- [ ] macOS: el resto de atajos con ⌘
+- [ ] macOS: traducciones de GTK dentro de la `.app`
