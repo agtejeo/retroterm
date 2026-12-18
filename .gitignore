@@ -10,3 +10,6 @@
 /empaquetado_RPMs/
 /retroterm/
 /retroterm-fase*.tar.gz
+
+# Metadatos del Finder de macOS
+.DS_Store
